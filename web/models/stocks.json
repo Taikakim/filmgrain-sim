@@ -1,0 +1,249 @@
+{
+  "features": [
+    {
+      "name": "EREF",
+      "transform": "log",
+      "lo": 0.1,
+      "hi": 4.0
+    },
+    {
+      "name": "DEV_TIME",
+      "transform": "lin",
+      "lo": 0.2,
+      "hi": 6.0
+    },
+    {
+      "name": "UM_PER_PX",
+      "transform": "log",
+      "lo": 1.0,
+      "hi": 40.0
+    },
+    {
+      "name": "AGITATION",
+      "transform": "lin",
+      "lo": 0.0,
+      "hi": 1.0
+    },
+    {
+      "name": "K_SIGMA_LOG",
+      "transform": "lin",
+      "lo": 0.5,
+      "hi": 1.2
+    },
+    {
+      "name": "ETA_Q",
+      "transform": "lin",
+      "lo": 0.2,
+      "hi": 0.7
+    },
+    {
+      "name": "P_FOG",
+      "transform": "lin",
+      "lo": 0.0,
+      "hi": 0.6
+    },
+    {
+      "name": "SCATTER_SPREAD_UM",
+      "transform": "lin",
+      "lo": 4.0,
+      "hi": 30.0
+    },
+    {
+      "name": "TAIL_FRAC",
+      "transform": "lin",
+      "lo": 0.0,
+      "hi": 0.7
+    },
+    {
+      "name": "TAIL_SCALE",
+      "transform": "lin",
+      "lo": 1.0,
+      "hi": 6.0
+    },
+    {
+      "name": "R_HALATION",
+      "transform": "lin",
+      "lo": 0.0,
+      "hi": 0.2
+    },
+    {
+      "name": "R_MEDIAN_UM",
+      "transform": "log",
+      "lo": 0.1,
+      "hi": 1.0
+    },
+    {
+      "name": "R_SIGMA_LOG",
+      "transform": "lin",
+      "lo": 0.1,
+      "hi": 0.6
+    },
+    {
+      "name": "RD_ENABLED",
+      "transform": "lin",
+      "lo": 0.0,
+      "hi": 1.0
+    },
+    {
+      "name": "RD_CONSUME",
+      "transform": "lin",
+      "lo": 0.0,
+      "hi": 30.0
+    },
+    {
+      "name": "RD_RELEASE",
+      "transform": "lin",
+      "lo": 0.0,
+      "hi": 12.0
+    },
+    {
+      "name": "RD_D_BR",
+      "transform": "log",
+      "lo": 1000.0,
+      "hi": 200000.0
+    },
+    {
+      "name": "RD_D_DEV",
+      "transform": "log",
+      "lo": 1000.0,
+      "hi": 200000.0
+    },
+    {
+      "name": "RD_AGIT_PERIOD",
+      "transform": "lin",
+      "lo": 1.0,
+      "hi": 16.0
+    },
+    {
+      "name": "RD_AGIT_DEPTH",
+      "transform": "lin",
+      "lo": 0.0,
+      "hi": 1.0
+    }
+  ],
+  "stocks": [
+    {
+      "id": "A_trix400",
+      "label": "400 ISO traditional",
+      "preset": "trix400",
+      "knobs": {
+        "DEV_TIME": 0.78,
+        "K_SIGMA_LOG": 0.95,
+        "ETA_Q": 0.4,
+        "P_FOG": 0.24,
+        "SCATTER_SPREAD_UM": 12.0,
+        "TAIL_FRAC": 0.3,
+        "TAIL_SCALE": 2.4,
+        "R_HALATION": 0.02,
+        "R_MEDIAN_UM": 0.4,
+        "R_SIGMA_LOG": 0.35,
+        "RD_ENABLED": 1.0,
+        "RD_CONSUME": 14.0,
+        "RD_RELEASE": 4.5,
+        "RD_D_BR": 20000.0,
+        "RD_D_DEV": 12000.0,
+        "RD_AGIT_PERIOD": 4.0,
+        "RD_AGIT_DEPTH": 0.5,
+        "EREF": 0.65,
+        "UM_PER_PX": 5.9,
+        "AGITATION": 0.0
+      },
+      "res_sd": 0.09481016546487808,
+      "ring": 8,
+      "tile": 64,
+      "window": 72,
+      "dmin": 0.2337217926979065,
+      "dmax": 1.9891328811645508,
+      "reference": {
+        "source": "still1920/still_e065_D.npy"
+      },
+      "defaults": {
+        "eref": 0.65,
+        "steps": 8,
+        "gain": 1.15
+      }
+    },
+    {
+      "id": "B_trix400v2",
+      "label": "400 ISO traditional v2",
+      "preset": "trix400v2",
+      "knobs": {
+        "DEV_TIME": 0.59,
+        "K_SIGMA_LOG": 0.95,
+        "ETA_Q": 0.4,
+        "P_FOG": 0.4,
+        "SCATTER_SPREAD_UM": 9.0,
+        "TAIL_FRAC": 0.45,
+        "TAIL_SCALE": 4.0,
+        "R_HALATION": 0.02,
+        "R_MEDIAN_UM": 0.4,
+        "R_SIGMA_LOG": 0.35,
+        "RD_ENABLED": 0.0,
+        "RD_CONSUME": 2.0,
+        "RD_RELEASE": 1.5,
+        "RD_D_BR": 80000.0,
+        "RD_D_DEV": 50000.0,
+        "RD_AGIT_PERIOD": 2.0,
+        "RD_AGIT_DEPTH": 1.0,
+        "EREF": 0.78,
+        "UM_PER_PX": 5.9,
+        "AGITATION": 0.0
+      },
+      "res_sd": 0.09979269653558731,
+      "ring": 8,
+      "tile": 64,
+      "window": 72,
+      "dmin": 0.2379114329814911,
+      "dmax": 2.0574421882629395,
+      "reference": {
+        "source": "demo1920_D.npy"
+      },
+      "defaults": {
+        "eref": 0.78,
+        "steps": 8,
+        "gain": 1.15
+      }
+    },
+    {
+      "id": "B2_tmax400",
+      "label": "400 ISO tabular (experimental)",
+      "preset": "tmax400",
+      "knobs": {
+        "DEV_TIME": 0.57,
+        "K_SIGMA_LOG": 0.95,
+        "ETA_Q": 0.4,
+        "P_FOG": 0.26,
+        "SCATTER_SPREAD_UM": 12.0,
+        "TAIL_FRAC": 0.3,
+        "TAIL_SCALE": 2.4,
+        "R_HALATION": 0.02,
+        "R_MEDIAN_UM": 0.34,
+        "R_SIGMA_LOG": 0.3,
+        "RD_ENABLED": 1.0,
+        "RD_CONSUME": 14.0,
+        "RD_RELEASE": 4.5,
+        "RD_D_BR": 20000.0,
+        "RD_D_DEV": 12000.0,
+        "RD_AGIT_PERIOD": 4.0,
+        "RD_AGIT_DEPTH": 0.5,
+        "EREF": 1.31,
+        "UM_PER_PX": 5.9,
+        "AGITATION": 0.0
+      },
+      "res_sd": 0.06293769180774689,
+      "ring": 8,
+      "tile": 64,
+      "window": 72,
+      "dmin": 0.19931688904762268,
+      "dmax": 1.8144532442092896,
+      "reference": {
+        "source": "stock2/tmax400_crop_D.npy"
+      },
+      "defaults": {
+        "eref": 1.31,
+        "steps": 8,
+        "gain": 1.15
+      }
+    }
+  ]
+}

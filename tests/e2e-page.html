@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>worker e2e</title></head>
+<body>
+<script type="module">
+// Test harness for tests/worker.e2e.mjs: creates the real module worker and
+// records every message it posts.
+const FW = 384, FH = 224;
+let expo = null;
+async function exposure() {
+  if (!expo) {
+    const r = await fetch("/fixtures/exposure_crop.bin");
+    expo = new Float32Array(await r.arrayBuffer());
+  }
+  return expo;
+}
+
+window.T = {
+  FW, FH,
+  worker: null,
+  msgs: [],
+  start() {
+    this.msgs = [];
+    this.worker = new Worker(new URL("./worker.js", location.href), { type: "module" });
+    this.worker.onmessage = (e) => this.msgs.push(e.data);
+    this.worker.onerror = (e) => this.msgs.push({ type: "worker-error", message: String(e.message) });
+  },
+  stop() { this.worker?.terminate(); this.worker = null; },
+  post(m) { this.worker.postMessage(m); },
+  // Resolves with the first message matching pred, or rejects on timeout.
+  wait(pred, ms = 60000) {
+    return new Promise((resolve, reject) => {
+      const t0 = performance.now();
+      const tick = () => {
+        const m = this.msgs.find(pred);
+        if (m) return resolve(m);
+        if (performance.now() - t0 > ms) return reject(new Error("timeout; got " + JSON.stringify(this.msgs.map((x) => [x.type, x.id]))));
+        setTimeout(tick, 10);
+      };
+      tick();
+    });
+  },
+  async renderMsg(over) {
+    return {
+      type: "render", imageId: "fx", exposure: (await exposure()).slice(), w: FW, h: FH,
+      region: [32, 224, 0, 192], eref: 0.65, steps: 4, gain: 1.15, temp: 1, seed: 3, ...over,
+    };
+  },
+  // Plain-array view of a received D (Float32 -> JSON-safe doubles, exact).
+  getD(id) { return Array.from(this.msgs.find((m) => m.type === "done" && m.id === id).D); },
+  summary() { return this.msgs.map((m) => ({ type: m.type, id: m.id })); },
+};
+window.ready = true;
+</script>
+</body>
+</html>

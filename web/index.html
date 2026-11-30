@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'; img-src 'self' blob: data:; worker-src 'self' blob:; style-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Grain Preview</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app" class="app" data-model="loading">
+  <header class="top">
+    <h1>Grain Preview</h1>
+    <p class="banner" id="banner">Research preview. A small neural network distilled from a physical grain simulation, trained on renders of one photograph (two traditional-grain variants and one tabular-grain variant). Settings outside those stocks are extrapolation. The tabular-grain variant is experimental (very little validation data). Your photo never leaves your browser.</p>
+  </header>
+
+  <p id="notice" class="notice" role="alert" hidden></p>
+  <div id="downscale-prompt" class="notice prompt" role="alertdialog" aria-labelledby="downscale-text" hidden>
+    <p id="downscale-text"></p>
+    <div class="row">
+      <button type="button" id="downscale-yes" class="btn primary">Downscale to about 24 MP</button>
+      <button type="button" id="downscale-no" class="btn">Cancel</button>
+    </div>
+  </div>
+
+  <div class="layout">
+    <main class="stage" id="stage">
+      <section class="source" aria-label="Photo source">
+        <div class="row">
+          <label class="btn primary" for="file-input" id="choose-label">Choose a photo</label>
+          <input type="file" id="file-input" class="visually-hidden" accept="image/*">
+          <button type="button" id="sample-btn" class="btn">Try the sample photo</button>
+        </div>
+        <p class="hint">or drop a photo anywhere on this page.</p>
+      </section>
+
+      <section id="empty" class="empty">
+        <p>Pick a photo, then drag a rectangle on it. The grain model shows how film would render that area, next to the original.</p>
+      </section>
+
+      <section id="photo-section" class="photo" hidden aria-labelledby="photo-h">
+        <h2 id="photo-h">Photo</h2>
+        <div class="mat">
+          <div id="picker" class="picker" tabindex="0" role="group" aria-label="Photo. Drag to choose an area, or click to place the selection. Arrow keys move the selection by one tile.">
+            <canvas id="picker-canvas"></canvas>
+            <div id="region-box" class="region" hidden></div>
+          </div>
+        </div>
+        <p class="hint">Drag to choose an area, or click to place the current size there. Arrow keys move it one tile. Up to 1024 × 1024 px.</p>
+        <div class="row sizes" role="group" aria-label="Region size">
+          <button type="button" class="btn chip" data-size="64">64</button>
+          <button type="button" class="btn chip" data-size="128">128</button>
+          <button type="button" class="btn chip" data-size="256">256</button>
+          <button type="button" class="btn chip" data-size="384">384</button>
+          <button type="button" class="btn chip" data-size="512">512</button>
+          <button type="button" class="btn" id="native-tile">Native tile (64x64)</button>
+        </div>
+        <p class="readout" id="scale-readout"></p>
+        <div class="row"><button type="button" class="btn" id="resample-36">Resample to a 36 mm-wide frame</button></div>
+      </section>
+
+      <section id="result-section" class="result" hidden aria-labelledby="result-h">
+        <div class="result-head">
+          <h2 id="result-h">Result</h2>
+          <div class="row tools">
+            <div class="seg" role="group" aria-label="Zoom">
+              <button type="button" id="zoom-1x" class="btn chip" aria-pressed="true">1x</button>
+              <button type="button" id="zoom-2x" class="btn chip" aria-pressed="false">2x</button>
+            </div>
+            <button type="button" id="hold-compare" class="btn" title="Hold to see the original in place of the film (or hold the space bar)">Hold to compare</button>
+            <button type="button" id="save-png" class="btn" disabled>Save PNG</button>
+          </div>
+        </div>
+        <div class="status-line">
+          <progress id="progress" max="1" value="0" aria-label="Render progress"></progress>
+          <p id="status" role="status" aria-live="polite">Loading the grain model...</p>
+        </div>
+        <div class="panels">
+          <figure class="panel" id="orig-panel">
+            <div class="panel-body"><canvas id="orig-canvas" aria-label="Original, black and white"></canvas></div>
+            <figcaption id="orig-caption">Original</figcaption>
+          </figure>
+          <figure class="panel" id="film-panel" data-state="empty" data-showing="film">
+            <div class="panel-body">
+              <canvas id="film-canvas" aria-label="Film result"></canvas>
+              <canvas id="film-hold-canvas" aria-label="Original, shown while comparing"></canvas>
+            </div>
+            <figcaption id="film-caption">Film</figcaption>
+          </figure>
+        </div>
+        <p class="hint">Hold the space bar, or press and hold the button, to flip the film panel to the original.</p>
+      </section>
+    </main>
+
+    <aside class="rail" aria-label="Settings">
+      <section class="group" aria-labelledby="film-h">
+        <h2 id="film-h">Film</h2>
+        <div class="ctl">
+          <label for="stock">Stock</label>
+          <select id="stock"></select>
+        </div>
+        <div class="row">
+          <button type="button" class="btn" id="preset-preview" title="The stock's default steps and grain strength">Preview</button>
+          <button type="button" class="btn" id="preset-hq" title="32 steps, grain strength 1.05">High quality</button>
+        </div>
+      </section>
+
+      <section class="group" aria-labelledby="look-h">
+        <h2 id="look-h">Look</h2>
+        <div class="ctl">
+          <label id="stops-label" for="stops-num">Exposure shift <span class="unit">stops</span></label>
+          <div class="pair"><input id="stops" type="range" min="-3" max="3" step="0.1" value="0" aria-labelledby="stops-label"><input id="stops-num" type="number" min="-3" max="3" step="0.1" value="0"></div>
+        </div>
+        <div class="ctl">
+          <label id="eref-label" for="eref-num">Exposure reference <span class="unit">EREF</span></label>
+          <div class="pair"><input id="eref" type="range" min="0.1" max="4" step="0.01" value="1" aria-labelledby="eref-label"><input id="eref-num" type="number" min="0.1" max="4" step="0.01" value="1"></div>
+        </div>
+        <div class="ctl">
+          <label id="steps-label" for="steps-num">Quality <span class="unit">steps</span></label>
+          <div class="pair"><input id="steps" type="range" min="2" max="64" step="1" value="8" aria-labelledby="steps-label"><input id="steps-num" type="number" min="2" max="64" step="1" value="8"></div>
+        </div>
+        <div class="ctl">
+          <label id="gain-label" for="gain-num">Grain strength <span class="unit">0 = no grain</span></label>
+          <div class="pair"><input id="gain" type="range" min="0" max="3" step="0.05" value="1" aria-labelledby="gain-label"><input id="gain-num" type="number" min="0" max="3" step="0.05" value="1"></div>
+        </div>
+        <div class="ctl">
+          <label for="seed">Seed</label>
+          <div class="pair seedpair"><input id="seed" type="number" min="0" max="4294967295" step="1" value="1"><button type="button" class="btn" id="new-seed">New seed</button></div>
+        </div>
+      </section>
+
+      <details class="group" id="advanced">
+        <summary>Advanced</summary>
+        <p class="hint">Both settings below go beyond what the model saw in training.</p>
+        <div class="ctl">
+          <label id="umpp-label" for="umpp-num">Pixel size <span class="unit">µm/px</span></label>
+          <p class="hint">extrapolation: the model was trained at 5.9 µm/px</p>
+          <div class="pair"><input id="umpp" type="range" min="1" max="40" step="0.1" value="5.9" aria-labelledby="umpp-label"><input id="umpp-num" type="number" min="1" max="40" step="0.1" value="5.9"></div>
+        </div>
+        <div class="ctl">
+          <label id="agit-label" for="agit-num">Agitation</label>
+          <p class="hint">extrapolation: the model was trained at the stock's own agitation</p>
+          <div class="pair"><input id="agit" type="range" min="0" max="1" step="0.05" value="0" aria-labelledby="agit-label"><input id="agit-num" type="number" min="0" max="1" step="0.05" value="0"></div>
+        </div>
+        <button type="button" class="btn" id="reset-advanced">Reset to the stock's values</button>
+      </details>
+
+      <section class="group" aria-labelledby="share-h">
+        <h2 id="share-h">Settings</h2>
+        <div class="row">
+          <button type="button" class="btn" id="copy-settings">Copy settings</button>
+        </div>
+        <label class="visually-hidden" for="settings-json">Current settings as JSON</label>
+        <textarea id="settings-json" readonly rows="9" spellcheck="false"></textarea>
+      </section>
+    </aside>
+  </div>
+</div>
+<script type="module" src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,161 @@
+{
+  "stock": "A_trix400",
+  "checkpoint": "ck_005000.pt",
+  "preset": "trix400",
+  "eref": 0.65,
+  "steps": 4,
+  "gain": 1.15,
+  "temp": 1.0,
+  "seed": 0,
+  "batch_size": 64,
+  "dtype_reference": "float32 (CPU)",
+  "exposure_source": "demo1920_exposure.npy",
+  "crop_rows": [
+    928,
+    1152
+  ],
+  "crop_cols": [
+    987,
+    1371
+  ],
+  "region": [
+    32,
+    224,
+    0,
+    192
+  ],
+  "region_note": "(y0, y1, x0, x1) in crop pixels",
+  "tile": 64,
+  "ring": 8,
+  "stage_a_margin": 128,
+  "stage_a_rows": [
+    0,
+    224
+  ],
+  "stage_a_cols": [
+    0,
+    320
+  ],
+  "dmin": 0.2337217926979065,
+  "dmax": 1.9891328811645508,
+  "noise_calls": [
+    [
+      1,
+      1,
+      72,
+      72
+    ],
+    [
+      2,
+      1,
+      72,
+      72
+    ],
+    [
+      3,
+      1,
+      72,
+      72
+    ],
+    [
+      2,
+      1,
+      72,
+      72
+    ],
+    [
+      1,
+      1,
+      72,
+      72
+    ]
+  ],
+  "arrays": {
+    "exposure_crop.bin": {
+      "dtype": "float32",
+      "shape": [
+        224,
+        384
+      ],
+      "note": "demo1920_exposure.npy[928:1152, 987:1371]"
+    },
+    "noise_0.bin": {
+      "dtype": "float32",
+      "shape": [
+        1,
+        1,
+        72,
+        72
+      ]
+    },
+    "noise_1.bin": {
+      "dtype": "float32",
+      "shape": [
+        2,
+        1,
+        72,
+        72
+      ]
+    },
+    "noise_2.bin": {
+      "dtype": "float32",
+      "shape": [
+        3,
+        1,
+        72,
+        72
+      ]
+    },
+    "noise_3.bin": {
+      "dtype": "float32",
+      "shape": [
+        2,
+        1,
+        72,
+        72
+      ]
+    },
+    "noise_4.bin": {
+      "dtype": "float32",
+      "shape": [
+        1,
+        1,
+        72,
+        72
+      ]
+    },
+    "expected_D.bin": {
+      "dtype": "float32",
+      "shape": [
+        192,
+        192
+      ]
+    },
+    "expected_u8.bin": {
+      "dtype": "uint8",
+      "shape": [
+        192,
+        192
+      ],
+      "note": "make_positive.to_positive_curve(expected_D, dmin, dmax) with dmin/dmax from web/models/stocks.json"
+    },
+    "stage_a_ctx.bin": {
+      "dtype": "float32",
+      "shape": [
+        7,
+        224,
+        320
+      ],
+      "note": "shift_ctx(stage_a_unit(crop[ys, xs])): Stage A input window as generate() slices it"
+    },
+    "stage_a_mu.bin": {
+      "dtype": "float32",
+      "shape": [
+        1,
+        224,
+        320
+      ],
+      "note": "MeanNet mu on the same window (fp32 CPU)"
+    }
+  }
+}

@@ -1,0 +1,62 @@
+# Publishes web/ to GitHub Pages. Static files only: no build step, nothing is
+# generated here, and no browser or ONNX tooling runs in CI.
+#
+# Action versions: the current major of each was looked up on 2026-11-26 with
+#   gh api repos/actions/<name>/releases/latest
+# (checkout v7.0.1, configure-pages v6.0.0, upload-pages-artifact v5.0.0,
+# deploy-pages v5.0.1, setup-node v7.1.0). Re-check before publishing.
+#
+# One-time setup in the repository: Settings > Pages > Build and deployment >
+# Source: "GitHub Actions". The site then lives at https://<user>.github.io/<repo>/
+# (all URLs in web/ are relative, which the privacy e2e suite checks under a prefix).
+name: Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Least privilege: read-only by default; only the deploy job gets the two extra scopes
+# that actions/deploy-pages documents (pages: write, id-token: write).
+permissions:
+  contents: read
+
+# One deployment at a time; a newer push replaces a queued one but never cancels one in progress.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  # Fast Node unit tests (npm test). This job is a GATE for the deploy: besides the numerical
+  # tests it runs tests/static.test.mjs, which fails if web/index.html loses its
+  # Content-Security-Policy or web/ gains a third-party URL or a root-absolute path.
+  # No browsers, no Playwright, no ONNX export tooling.
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test
+
+  deploy:
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: web
+      - id: deployment
+        uses: actions/deploy-pages@v5

@@ -1,0 +1,8 @@
+node_modules/
+__pycache__/
+
+# Playwright artifacts
+test-results/
+playwright-report/
+.pytest_cache/
+*.pyc
