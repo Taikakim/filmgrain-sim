@@ -277,3 +277,79 @@ test("known pixels are pinned to earlier tiles' results (position-dependent orac
     assert.ok(Math.abs(out[y * 128 + x] - want) < 2e-4, `out (${y},${x}) ${out[y * 128 + x]} vs ${want}`);
   }
 });
+
+// Position-dependent oracle (as in the test above) with a coupling term: the
+// target also depends on the window's known residual, so a tile's output
+// changes if its ring is missing or wrong. Each batch item is independent of
+// the others, so batch composition cannot affect the result.
+function coupledOracle(g) {
+  const WW = WN * WN;
+  return async (xt, ctxm, t, cc, B) => {
+    const v = new Float32Array(xt.length);
+    for (let b = 0; b < B; b++) {
+      const ch0 = b * 9 * WW, m = (b * 9 + 8) * WW, off = b * WW;
+      let sum = 0, cnt = 0;
+      for (let p = 0; p < WW; p++) if (ctxm[m + p] === 1) { sum += xt[off + p]; cnt++; }
+      const ring = cnt ? 0.5 * Math.sin(3 * sum / cnt) : 0;
+      const [a, s] = alphaSigma(t[b]);
+      for (let p = 0; p < WW; p++) {
+        const q = off + p;
+        const c = g(ctxm[ch0 + p]) + ring;
+        v[q] = a * ((xt[q] - a * c) / s) - s * c;
+      }
+    }
+    return v;
+  };
+}
+
+function bandFeat(H, W) {
+  const feat = new Float32Array(8 * H * W);
+  for (let i = 0; i < feat.length; i++) feat[i] = 0.3 + 0.25 * Math.sin(0.0137 * i + 0.001 * (i % 977));
+  return feat;
+}
+
+test("two bands with knownTop equal one region", async () => {
+  const H = 256 + K, W = 192, steps = 4;
+  const feat = bandFeat(H, W);
+  const g = (v) => 0.8 * Math.sin(5 * v);
+  const common = { W, cond: new Float32Array(64), steps, gain: 1.15, temp: 0, resSd: 0.0948,
+    noise: (n) => new Float32Array(n), runDit: coupledOracle(g) };
+
+  const whole = await ringGenerate({ ...common, feat, H, region: [K, K + 256, 0, W] });
+  assert.equal(whole.length, 256 * W);
+
+  const tail = new Float32Array(K * W);
+  const top = await ringGenerate({ ...common, feat, H, region: [K, K + 128, 0, W], tailOut: tail });
+  // second band's feat covers rows [128, 264): K rows above its region
+  const H2 = 136, feat2 = new Float32Array(8 * H2 * W);
+  for (let c = 0; c < 8; c++) feat2.set(feat.subarray(c * H * W + 128 * W, c * H * W + H * W), c * H2 * W);
+  const bot = await ringGenerate({ ...common, feat: feat2, H: H2, region: [K, K + 128, 0, W], knownTop: tail });
+
+  const both = new Float32Array(256 * W);
+  both.set(top, 0); both.set(bot, 128 * W);
+  assert.ok(Buffer.from(both.buffer).equals(Buffer.from(whole.buffer)), "band-wise D differs from one-region D");
+
+  // the ring actually matters: without knownTop the second band differs
+  const bare = await ringGenerate({ ...common, feat: feat2, H: H2, region: [K, K + 128, 0, W] });
+  assert.ok(!Buffer.from(bare.buffer).equals(Buffer.from(bot.buffer)), "knownTop had no effect");
+});
+
+test("tailOut holds the region's last K residual rows", async () => {
+  // constant-c oracle: residual is c everywhere in the region
+  const c = 0.37, H = 136, W = 192;
+  const tail = new Float32Array(K * W).fill(NaN);
+  await ringGenerate(base({ H, W, feat: makeFeat(H, W), region: [K, K + 128, 0, W], temp: 0, tailOut: tail,
+    runDit: async (xt, ctxm, t) => {
+      const [a, s] = alphaSigma(t[0]);
+      return Float32Array.from(xt, (x) => a * ((x - a * c) / s) - s * c);
+    } }));
+  for (let i = 0; i < tail.length; i++) assert.ok(Math.abs(tail[i] - c) < 1e-5, `tail ${i}: ${tail[i]}`);
+});
+
+test("knownTop / tailOut validation", async () => {
+  const H = 136, W = 192, feat = makeFeat(H, W), region = [K, K + 128, 0, W];
+  await assert.rejects(ringGenerate(base({ H, W, feat, region, knownTop: new Float32Array(K * W - 1) })), Error);
+  await assert.rejects(ringGenerate(base({ H, W, feat, region, tailOut: new Float32Array(K * W + 1) })), Error);
+  await assert.rejects(ringGenerate(base({ H, W, feat, region: [K - 1, K - 1 + 128, 0, W], knownTop: new Float32Array(K * W) })),
+    /knownTop needs K real rows above the region/);
+});

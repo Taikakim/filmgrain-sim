@@ -185,6 +185,96 @@ test("2b. explicit cancel message; cancel for a non-running id is ignored", asyn
   expect(out.filter((m) => m.id === 24 && m.type === "done").length).toBe(0);
 });
 
+test("8a. export 300 x 200: bands cover rows 0..200 once, finite D, progress, then export-done", async () => {
+  const out = await T(async () => {
+    const t = window.T;
+    t.post(await t.exportMsg({ id: 91 }));
+    const done = await t.wait((m) => m.id === 91 && (m.type === "export-done" || m.type === "error" || m.type === "cancelled"));
+    const mine = t.msgs.filter((m) => m.id === 91);
+    return {
+      done,
+      order: mine.filter((m) => m.type !== "export-progress").map((m) => m.type),
+      bands: mine.filter((m) => m.type === "export-band")
+        .map((m) => ({ y0: m.y0, rows: m.rows, len: m.D.length, finite: m.D.every(Number.isFinite) })),
+      progress: mine.filter((m) => m.type === "export-progress").map((m) => [m.done, m.total]),
+    };
+  });
+  expect(out.done.type).toBe("export-done");
+  expect(out.done.ms).toBeGreaterThan(0);
+  expect(out.order.at(-1)).toBe("export-done");
+  expect(out.order.filter((x) => x === "export-done").length).toBe(1);
+  let row = 0;
+  for (const b of out.bands) {
+    expect(b.y0).toBe(row);
+    expect(b.len).toBe(b.rows * 300);
+    expect(b.finite).toBe(true);
+    row += b.rows;
+  }
+  expect(row).toBe(200);
+  expect(out.progress.length).toBeGreaterThan(1);
+  for (let i = 1; i < out.progress.length; i++) expect(out.progress[i][0]).toBeGreaterThanOrEqual(out.progress[i - 1][0]);
+  expect(out.progress.at(-1)[0]).toBe(out.progress.at(-1)[1]);
+});
+
+test("8b. cancel mid-export: exactly one cancelled, no export-done", async () => {
+  const out = await T(async () => {
+    const t = window.T;
+    t.post(await t.exportMsg({ id: 92, steps: 8 }));
+    await t.wait((m) => m.type === "export-progress" && m.id === 92);
+    t.post({ type: "cancel", id: 92 });
+    await t.wait((m) => m.type === "cancelled" && m.id === 92);
+    await new Promise((r) => setTimeout(r, 500)); // stragglers?
+    return t.summary().filter((m) => m.id === 92 && m.type !== "export-progress");
+  });
+  expect(out.filter((m) => m.type === "cancelled").length).toBe(1);
+  expect(out.filter((m) => m.type === "export-done").length).toBe(0);
+  expect(out.filter((m) => m.type === "error").length).toBe(0);
+});
+
+test("8c/d. render -> export -> render without exposure: preview cache intact; done carries timing", async () => {
+  const out = await T(async (over) => {
+    const t = window.T;
+    t.post(await t.renderMsg({ id: 93, ...over }));
+    const d1 = await t.wait((m) => m.type === "done" && m.id === 93);
+    // a different photo for the export: must not replace the preview image
+    const ex = await t.exportMsg({ id: 94 });
+    for (let i = 0; i < ex.exposure.length; i++) ex.exposure[i] *= 2;
+    t.post(ex, [ex.exposure.buffer]);
+    await t.wait((m) => m.type === "export-done" && m.id === 94);
+    const m = await t.renderMsg({ id: 95, ...over });
+    delete m.exposure;
+    t.post(m);
+    const d2 = await t.wait((x) => x.id === 95 && (x.type === "done" || x.type === "error"));
+    return { type: d2.type, message: d2.message, D: d2.type === "done" ? t.getD(95) : null,
+      t1: d1.timing, t2: d2.timing };
+  }, REQ2);
+  expect(out.type, out.message).toBe("done");
+  // same imageId, same settings as test 3: byte-identical to its result
+  expect(Buffer.from(Float32Array.from(out.D).buffer).equals(Buffer.from(Float32Array.from(ref).buffer))).toBe(true);
+  for (const tm of [out.t1, out.t2]) {
+    for (const k of ["msStageA", "msDit", "pxStageA", "tileSteps"]) expect(tm[k], k).toBeGreaterThan(0);
+  }
+  expect(out.t1.pxStageA).toBe(224 * 320); // region [32,224) x [0,192) + margin, clipped to 384 x 224
+  expect(out.t1.tileSteps).toBe(9 * 2);
+});
+
+test("8e. an export for a stock that is not the loaded one is an error with its id; nothing is rendered", async () => {
+  const out = await T(async () => {
+    const t = window.T;
+    t.post(await t.exportMsg({ id: 96, stockId: "B_trix400v2" }));   // A is loaded
+    const r = await t.wait((m) => m.id === 96 && (m.type === "export-done" || m.type === "error" || m.type === "cancelled"));
+    const noStock = await t.exportMsg({ id: 97 });
+    delete noStock.stockId;
+    t.post(noStock);
+    const r2 = await t.wait((m) => m.id === 97 && (m.type === "export-done" || m.type === "error" || m.type === "cancelled"));
+    return { r, r2, other: t.msgs.filter((m) => (m.id === 96 || m.id === 97) && m.type !== "error").map((m) => m.type) };
+  });
+  expect(out.r.type).toBe("error");
+  expect(out.r.message).toBe('export is for stock "B_trix400v2" but "A_trix400" is loaded');
+  expect(out.r2.type).toBe("error");
+  expect(out.other).toEqual([]);
+});
+
 test("load switches stock; render before load is an error", async () => {
   const out = await T(async () => {
     const t = window.T;

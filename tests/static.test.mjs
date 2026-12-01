@@ -122,3 +122,30 @@ test("repo hygiene for publication: README licence line agrees with LICENSE pres
   assert.ok(!readme.includes("<your Pages URL>"), "the Pages URL placeholder must be filled in");
   assert.ok(readme.includes("https://taikakim.github.io/filmgrain-sim/"));
 });
+
+test("every parameter has help: a .help button described by a role=tooltip text right after it", () => {
+  const html = read("index.html");
+  const tags = (name) => [...html.matchAll(new RegExp(`<${name}\\b[^>]*>`, "gi"))].map((m) => ({ tag: m[0], at: m.index }));
+  const attr = (tag, a) => tag.match(new RegExp(`\\s${a}="([^"]*)"`, "i"))?.[1];
+  for (const id of ["stock", "stops", "eref", "steps", "gain", "seed", "umpp", "agit", "formats"]) {
+    const hid = `help-${id}`;
+    const tips = tags("[a-z]+").filter((t) => attr(t.tag, "id") === hid);
+    assert.equal(tips.length, 1, `exactly one #${hid}`);
+    const tip = tips[0];
+    assert.equal(attr(tip.tag, "role"), "tooltip", `#${hid} has role="tooltip"`);
+    const tagName = tip.tag.match(/^<([a-z]+)/i)[1];
+    const body = html.slice(tip.at + tip.tag.length, html.indexOf(`</${tagName}>`, tip.at));
+    const text = body.replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim();
+    assert.ok(text.length > 0, `#${hid} has text`);
+    assert.ok(text.length <= 300, `#${hid} is at most 300 chars (has ${text.length})`);
+    assert.ok(!/tri-?x|t-?max|kodak|ilford|fuji/i.test(text), `#${hid}: neutral stock names only`);
+    const btns = tags("button").filter((b) => attr(b.tag, "aria-describedby") === hid);
+    assert.equal(btns.length, 1, `one button described by #${hid}`);
+    assert.ok((attr(btns[0].tag, "class") ?? "").split(/\s+/).includes("help"), `the #${hid} button has class "help"`);
+    assert.ok(attr(btns[0].tag, "aria-label"), `the #${hid} button has an aria-label`);
+    // the CSS shows the tip with `.help:hover + .tip`: it must be the button's next sibling
+    const after = html.slice(btns[0].at).match(/^<button\b[^>]*>[^<]*<\/button>\s*/i);
+    assert.ok(after && btns[0].at + after[0].length === tip.at, `#${hid} follows its button directly`);
+    assert.ok((attr(tip.tag, "class") ?? "").split(/\s+/).includes("tip"), `#${hid} has class "tip"`);
+  }
+});

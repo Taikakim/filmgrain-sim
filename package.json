@@ -1,6 +1,6 @@
 {
   "name": "grain-preview",
-  "version": "0.0.0",
+  "version": "0.2.0",
   "private": true,
   "license": "CC-BY-NC-4.0",
   "type": "module",

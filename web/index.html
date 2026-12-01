@@ -15,6 +15,7 @@
     <p class="banner" id="banner">Research preview. A small neural network distilled from a physical grain simulation, trained on renders of one photograph (two traditional-grain variants and one tabular-grain variant). Settings outside those stocks are extrapolation. The tabular-grain variant is experimental (very little validation data). Your photo never leaves your browser.</p>
   </header>
 
+  <p id="desktop-note" class="notice" hidden>Designed for desktop browsers; large exports may not work here.</p>
   <p id="notice" class="notice" role="alert" hidden></p>
   <div id="downscale-prompt" class="notice prompt" role="alertdialog" aria-labelledby="downscale-text" hidden>
     <p id="downscale-text"></p>
@@ -57,7 +58,16 @@
           <button type="button" class="btn" id="native-tile">Native tile (64x64)</button>
         </div>
         <p class="readout" id="scale-readout"></p>
-        <div class="row"><button type="button" class="btn" id="resample-36">Resample to a 36 mm-wide frame</button></div>
+        <p class="readout" id="umpp-note" hidden></p>
+        <div class="row formats" id="formats" role="group" aria-label="Rescale to a film format">
+          <span class="label">Rescale to:</span>
+          <button type="button" class="help" aria-label="About rescaling to a film format" aria-describedby="help-formats">?</button>
+          <span class="tip" role="tooltip" id="help-formats">Resamples the photo so its long side matches a film frame (Super 8, 16 mm, 35 mm or 6×7) at the model's 5.9 µm per pixel. A larger frame puts more pixels across the picture, so the grain looks finer relative to it, and export takes much longer. Original restores your photo.</span>
+          <button type="button" class="btn chip" data-format="original" aria-pressed="true" aria-describedby="format-desc-original">Original</button>
+          <span id="format-desc-original" class="visually-hidden"></span>
+        </div>
+        <p class="readout" id="format-desc"></p>
+        <p class="hint" id="format-hint">Larger frames make the grain finer relative to the picture and take much longer to export.</p>
       </section>
 
       <section id="result-section" class="result" hidden aria-labelledby="result-h">
@@ -69,12 +79,22 @@
               <button type="button" id="zoom-2x" class="btn chip" aria-pressed="false">2x</button>
             </div>
             <button type="button" id="hold-compare" class="btn" title="Hold to see the original in place of the film (or hold the space bar)">Hold to compare</button>
+            <button type="button" id="prev-settings" class="btn" aria-pressed="false" aria-keyshortcuts="P" disabled title="Swap between the current settings and the ones before your last change (or press P)">Previous settings</button>
             <button type="button" id="save-png" class="btn" disabled>Save PNG</button>
+            <button type="button" id="export-btn" class="btn" disabled>Process whole photo…</button>
+          </div>
+        </div>
+        <div id="export-confirm" class="export-confirm" role="group" aria-labelledby="export-confirm-text" hidden>
+          <p id="export-confirm-text"></p>
+          <div class="row">
+            <button type="button" id="export-start" class="btn primary">Start</button>
+            <button type="button" id="export-no" class="btn">Cancel</button>
           </div>
         </div>
         <div class="status-line">
           <progress id="progress" max="1" value="0" aria-label="Render progress"></progress>
           <p id="status" role="status" aria-live="polite">Loading the grain model...</p>
+          <button type="button" id="export-cancel" class="btn" hidden>Cancel export</button>
         </div>
         <div class="panels">
           <figure class="panel" id="orig-panel">
@@ -97,7 +117,11 @@
       <section class="group" aria-labelledby="film-h">
         <h2 id="film-h">Film</h2>
         <div class="ctl">
-          <label for="stock">Stock</label>
+          <div class="lab">
+            <label for="stock">Stock</label>
+            <button type="button" class="help" aria-label="About stock" aria-describedby="help-stock">?</button>
+            <span class="tip" role="tooltip" id="help-stock">Which grain model to use. All three are loosely modelled on 400 ISO black-and-white negatives: two with traditional grain, one with tabular grain (smaller crystals and a lower grain level in this model; experimental, with little validation).</span>
+          </div>
           <select id="stock"></select>
         </div>
         <div class="row">
@@ -109,23 +133,43 @@
       <section class="group" aria-labelledby="look-h">
         <h2 id="look-h">Look</h2>
         <div class="ctl">
-          <label id="stops-label" for="stops-num">Exposure shift <span class="unit">stops</span></label>
+          <div class="lab">
+            <label id="stops-label" for="stops-num">Exposure shift <span class="unit">stops</span></label>
+            <button type="button" class="help" aria-label="About exposure shift" aria-describedby="help-stops">?</button>
+            <span class="tip" role="tooltip" id="help-stops">Brightens or darkens the photo before it reaches the film, in stops: +1 doubles the light, −1 halves it. Each part of the picture then lands on a different film density, which changes how its grain looks.</span>
+          </div>
           <div class="pair"><input id="stops" type="range" min="-3" max="3" step="0.1" value="0" aria-labelledby="stops-label"><input id="stops-num" type="number" min="-3" max="3" step="0.1" value="0"></div>
         </div>
         <div class="ctl">
-          <label id="eref-label" for="eref-num">Exposure reference <span class="unit">EREF</span></label>
+          <div class="lab">
+            <label id="eref-label" for="eref-num">Exposure reference <span class="unit" id="eref-unit">EREF</span></label>
+            <button type="button" class="help" aria-label="About exposure reference" aria-describedby="help-eref">?</button>
+            <span class="tip" role="tooltip" id="help-eref">How much light the film gets for pure white in your photo (EREF); it scales the exposure of the whole picture, and the model is told the value. Each stock has its own default (shown next to the name): raise it to over-expose the negative, lower it to under-expose. Advanced has a reset.</span>
+          </div>
           <div class="pair"><input id="eref" type="range" min="0.1" max="4" step="0.01" value="1" aria-labelledby="eref-label"><input id="eref-num" type="number" min="0.1" max="4" step="0.01" value="1"></div>
         </div>
         <div class="ctl">
-          <label id="steps-label" for="steps-num">Quality <span class="unit">steps</span></label>
+          <div class="lab">
+            <label id="steps-label" for="steps-num">Quality <span class="unit">steps</span></label>
+            <button type="button" class="help" aria-label="About quality" aria-describedby="help-steps">?</button>
+            <span class="tip" role="tooltip" id="help-steps">Number of refinement passes the model makes when drawing the grain. More passes take roughly proportionally longer and are a little more faithful to the simulation. 8 is the Preview setting, 32 is High quality.</span>
+          </div>
           <div class="pair"><input id="steps" type="range" min="2" max="64" step="1" value="8" aria-labelledby="steps-label"><input id="steps-num" type="number" min="2" max="64" step="1" value="8"></div>
         </div>
         <div class="ctl">
-          <label id="gain-label" for="gain-num">Grain strength <span class="unit">0 = no grain</span></label>
+          <div class="lab">
+            <label id="gain-label" for="gain-num">Grain strength <span class="unit">0 = no grain</span></label>
+            <button type="button" class="help" aria-label="About grain strength" aria-describedby="help-gain">?</button>
+            <span class="tip" role="tooltip" id="help-gain">Scales the contrast of the generated grain. 1 = the grain level the model learned from the simulation; 0 = no grain (only the film's smooth density). Preview uses 1.15, High quality 1.05.</span>
+          </div>
           <div class="pair"><input id="gain" type="range" min="0" max="3" step="0.05" value="1" aria-labelledby="gain-label"><input id="gain-num" type="number" min="0" max="3" step="0.05" value="1"></div>
         </div>
         <div class="ctl">
-          <label for="seed">Seed</label>
+          <div class="lab">
+            <label for="seed">Seed</label>
+            <button type="button" class="help" aria-label="About seed" aria-describedby="help-seed">?</button>
+            <span class="tip" role="tooltip" id="help-seed">Picks the random grain pattern. The same seed, area and settings give the same grain; a new seed gives a different pattern of the same character.</span>
+          </div>
           <div class="pair seedpair"><input id="seed" type="number" min="0" max="4294967295" step="1" value="1"><button type="button" class="btn" id="new-seed">New seed</button></div>
         </div>
       </section>
@@ -134,16 +178,25 @@
         <summary>Advanced</summary>
         <p class="hint">Both settings below go beyond what the model saw in training.</p>
         <div class="ctl">
-          <label id="umpp-label" for="umpp-num">Pixel size <span class="unit">µm/px</span></label>
+          <div class="lab">
+            <label id="umpp-label" for="umpp-num">Pixel size <span class="unit">µm/px</span></label>
+            <button type="button" class="help" aria-label="About pixel size" aria-describedby="help-umpp">?</button>
+            <span class="tip" role="tooltip" id="help-umpp">How much film the model is told one photo pixel covers. Larger values should make the grain finer relative to the picture, as a larger frame would. The model was trained only at 5.9 µm/px: other values are untested extrapolation. To change the grain scale, use Rescale to under the photo.</span>
+          </div>
           <p class="hint">extrapolation: the model was trained at 5.9 µm/px</p>
           <div class="pair"><input id="umpp" type="range" min="1" max="40" step="0.1" value="5.9" aria-labelledby="umpp-label"><input id="umpp-num" type="number" min="1" max="40" step="0.1" value="5.9"></div>
         </div>
         <div class="ctl">
-          <label id="agit-label" for="agit-num">Agitation</label>
+          <div class="lab">
+            <label id="agit-label" for="agit-num">Agitation</label>
+            <button type="button" class="help" aria-label="About agitation" aria-describedby="help-agit">?</button>
+            <span class="tip" role="tooltip" id="help-agit">Meant as the development agitation of the negative (how much the developer is stirred). Every training render used the stocks' value (0), so the model never saw it change: any effect is extrapolation and may be small or unexpected.</span>
+          </div>
           <p class="hint">extrapolation: the model was trained at the stock's own agitation</p>
           <div class="pair"><input id="agit" type="range" min="0" max="1" step="0.05" value="0" aria-labelledby="agit-label"><input id="agit-num" type="number" min="0" max="1" step="0.05" value="0"></div>
         </div>
-        <button type="button" class="btn" id="reset-advanced">Reset to the stock's values</button>
+        <button type="button" class="btn" id="reset-advanced" title="Exposure reference, pixel size and agitation back to the stock's own values">Reset to the stock's values</button>
+        <p class="hint">Resets the exposure reference (EREF), pixel size and agitation.</p>
       </details>
 
       <section class="group" aria-labelledby="share-h">

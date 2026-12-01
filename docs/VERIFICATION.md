@@ -1,6 +1,6 @@
 # Verification of the shipped models
 
-> The measurement tools named in this document (`verify_shipped.py`, `render_heldout.mjs`, `bench_speed.mjs`, `export_web.py`) belong to Taikakim's private research code and are not included in this public repository. The raw results are in `docs/verification-*.json`.
+> The measurement tools named in this document (`verify_shipped.py`, `render_heldout.mjs`, `bench_speed.mjs`, `export_web.py`, `measure_export.mjs`) belong to Taikakim's private research code and are not included in this public repository. The raw results are in `docs/verification-*.json`.
 
 Measured 2026-11-26 on the shipped ONNX files (`web/models/<stock>/`), rendered by the real
 worker (`web/worker.js`, onnxruntime-web WASM, single thread) in headless Chromium 159 and
@@ -58,14 +58,14 @@ selected on the same data (see Summary). Failing gates are listed as failing.
 
   Exposure input: `demo1920_exposure.npy`, 0 stops. For A and B the generator has seen neither the config
   (A) nor the rows (A, B). B2 has seen its own crop above the strip only.
-* **Rendering**: `tools/render_heldout.mjs` starts a static server (no COOP/COEP), opens
+* **Rendering**: `render_heldout.mjs` starts a static server (no COOP/COEP), opens
   `tests/e2e-page.html` in Playwright and posts `load` / `render` messages to the real module worker,
   as the UI does: the worker receives the region +/- 128 px (MARGIN) crop as "the image", with the region
   shifted into crop coordinates. D is read back and written as float32 `.bin`. Seeds 1..8 (A, B) and
   1..24 (B2: 0.5 s per render). Renders are bit-reproducible: a second full run into a fresh directory gave
   byte-identical D for all 200 files present in both runs (byte comparison with the private tooling), and Firefox gave
   byte-identical D to Chromium for the 32 files rendered in both (A preview, 8 seeds; B2 preview, 24 seeds).
-* **Gates** (`tools/verify_shipped.py`; the numbers in the tables are the mean over seeds of the per-seed
+* **Gates** (`verify_shipped.py`; the numbers in the tables are the mean over seeds of the per-seed
   gate value, so each is "a typical single render"; worst seed and the number of seeds over each threshold
   are in the next section and in `docs/verification-results.json`):
   D-logE max |dD| over 10 exposure bins; pixel std and 48 um granularity proxy (std of the 8 x 8 box mean of
@@ -176,7 +176,7 @@ granularity 2 %), the memorisation ratios are at 1, and the D-logE miss is real-
 ## Gain sweep (8 steps)
 
 Gains {1.0, 1.08, 1.15, 1.25}, same seeds and regions. **Selection rule** (implemented in
-`select_gain` in `tools/verify_shipped.py`; `--sweep` prints it): each gain gets a score, the worst
+`select_gain` in `verify_shipped.py`; `--sweep` prints it): each gain gets a score, the worst
 normalised violation (value / threshold) of the six gain-sensitive gates (pixel std global and worst bin,
 granularity global and worst bin, Wiener < 40 lp/mm, Wiener to Nyquist), using seed-averaged numbers for
 the per-bin and per-frequency ones, since a gain is a systematic calibration and realisation noise should
@@ -203,7 +203,7 @@ not a blind prediction.
 | B2 | 1.25 | 2.13 | 0.26 % | 6.60 % | 10.63 % | 0.177 | 0.217 | +0.132 | dlogE, px_bin, gran_bin, w_low, w_all, seam |
 
 **Selected: A 1.15, B 1.15, B2 1.15** (the previous placeholder, now measured). Written to
-`DEFAULT_GAIN` in `tools/export_web.py` and `web/models/stocks.json` `defaults.gain`. Gain 1.0 at 8 steps
+`DEFAULT_GAIN` in `export_web.py` and `web/models/stocks.json` `defaults.gain`. Gain 1.0 at 8 steps
 loses 10 % of the pixel std and ~0.33 ln of high-frequency Wiener power; 1.25 overshoots high frequencies.
 The residual error at 1.15 is a systematic deficit of about -0.05 ln at 40-82 lp/mm and a dip of about
 -0.09 ln near 20-30 lp/mm (A, seed-averaged), which no flat gain removes, and the same dip is there at 32
@@ -228,7 +228,7 @@ of 8 steps. The product's Preview stays at 8 steps because the DiT is the minor 
 
 ## Speed
 
-Ryzen 9 9900X, one WASM thread, headless browsers started by Playwright, `tools/bench_speed.mjs`
+Ryzen 9 9900X, one WASM thread, headless browsers started by Playwright, `bench_speed.mjs`
 (`--backend chromium|firefox|native`), seed 1, A_trix400, region at (256, 128) of the 1920 x 1371 test image,
 3 repetitions each after a warm-up render; median and (min-max). The machine was shared (load average 3-5
 from other jobs), so absolute values may carry a few percent of noise. Stage A and the DiT are separated by
@@ -261,17 +261,92 @@ the whole 8-step render time (Stage A included) by tiles x 8.
   (wasm once, ONNX per stock).
 * WebKit: not measured (see below).
 
-### Memory / size limit
+### Memory / size limit (preview)
 
 Stage A runs as one ORT call on the crop with 64-channel activations, about 4 x 64 = 256 bytes per crop pixel per
 activation. The 1024 x 1024 region (the UI's MAX_REGION; crop 1280 x 1280, 420 MB per activation) rendered at
-2 and 8 steps in Chromium and Firefox without running out of memory (finite D, 3 repetitions each). A full
-6000 x 4000 frame is 24 MP, 6.1 GB per activation, which cannot fit in wasm32 (4 GB address space), and the sampler
-buffers alone (8 x H x W x 4 B) are 0.77 GB. **Full frame: not supported in v1 (Stage A memory); a tiled Stage A would be needed.**
-For scale only, not measured: 6000 x 4000 has 93 x 62 = 5766 tiles; at about 2.3 ms per tile-step the DiT would take
-about 106 s at 8 steps, and a tiled Stage A at 6.5 us per pixel about 160 s for 24 MP plus margins, so a tiled
-full frame would be on the order of 4.5 minutes in these browsers. The point where a region stops fitting
-(somewhere above 1024 px) was not probed.
+2 and 8 steps in Chromium and Firefox without running out of memory (finite D, 3 repetitions each). A whole
+6000 x 4000 photo in one call would be 24 MP, 6.1 GB per activation, which cannot fit in wasm32 (4 GB address
+space). The preview therefore stays at 1024 x 1024 px at most; the whole photo goes through the tiled export
+in the next section, which never makes a Stage A call larger than 1280 x 1280. The point where a single preview
+region stops fitting (somewhere above 1024 px) was not probed.
+
+## Full-photo export
+
+Version 0.2 adds "Process whole photo…": the photo is reflect-extended on the right and bottom to the next
+multiple of 64 px (cropped back afterwards) and processed in bands of 512 rows. Per band, Stage A runs in 2-D
+blocks of at most 1024 x 1024 output pixels, each on its crop +- 128 px (MARGIN; clipped to the image), and only
+the block's interior is kept; the grain step then runs the band's tiles with the last 8 residual rows of the band
+above as known ring pixels (`knownTop`), exactly as a tile's left and top neighbours are inside one region. The
+noise is one `makeGaussian(seed)` stream continued across bands. Every output pixel is generated once; nothing is
+blended. The export is a new realisation of the same settings: the previewed area is not pixel-identical to the
+preview (different tile neighbourhoods and noise order).
+
+**Correctness of the tiling** (Node unit tests, run by `npm test`):
+
+* **Stage A in blocks equals one call:** `tests/stagea.test.mjs` runs stock A's real Stage A (onnxruntime-node)
+  on a 700 x 500 test image once whole and once in 192 px blocks with the 128 px margin, for all rows and for
+  rows 100 to 356. **Max |Δ| = 0** for the 7 context channels and for the mean (the test allows 1e-5). The margin is
+  what makes this exact: while the blocked path was built, a 64 px margin gave max |Δ| of about 1.4e-3, and the
+  result became exact from 96 px (context) and 100 px (mean), consistent with Stage A's reach of 99 px (reflect
+  padding 96 + MeanNet 3) being inside the 128 px margin.
+* **Bands equal one region:** with the band split, the sampler with `knownTop` / `tailOut` gives **byte-identical**
+  D to one whole-region run (`tests/sampler.test.mjs`, "two bands with knownTop equal one region": 2 bands x 128
+  rows, 4 steps; and without `knownTop` the second band differs, so the ring is actually used), and the whole
+  export path (reflect extension, blocked Stage A, bands, crop) gives byte-identical D to one ring run over the
+  extended image (`tests/export.test.mjs`, 300 x 600, 2 bands). Both tests use a deterministic oracle in place of
+  the DiT and zero noise, so they check the band bookkeeping (positions, ring, masks, feature rows) exactly; with
+  real noise the export differs from a one-region run only by the order in which the noise stream is consumed.
+* **PNG writer:** `tests/png.test.mjs` decodes the streamed 8-bit grayscale PNG (Node zlib) back to the exact
+  bytes, with valid CRCs. Encoding costs about 33 ms per MP in Node (not part of the page's estimate).
+
+**Measured export times** (2026-12-01, `measure_export.mjs`, raw runs in `docs/verification-export.json`): the real
+page served by the test server, `web/samples/horses.jpg` (2592 x 1944) opened with "Try the sample photo",
+optionally "Rescale to: 35 mm" (6102 x 4577) or "6×7" (11864 x 8898), stock A ("400 ISO traditional"), 8 steps, seed 1, gain 1.15. A 256 x 256 preview
+was rendered first (for 35 mm, after the rescale), so the shown estimate is the page's own "on this device" estimate from that preview's
+speed. Wall time is from clicking Start to the browser's download event (exposure preparation, worker,
+print curve and PNG encoding included). Ryzen 9 9900X, one WASM thread, headless Playwright browsers, one
+run each, one browser at a time, machine shared (load average 1.0 to 4.6 from other jobs). 6×7 was run once, in
+Chromium only (about half an hour), under `nice -n 19`, after the memory change described below.
+
+| photo | browser | bands, tiles | estimate shown | wall time | PNG |
+|---|---|---|---|---|---|
+| Original, 2592 x 1944 (5.0 MP) | Chromium 159 | 4, 1271 | about 1 min 30 s | 80.4 s (1 min 20 s) | 2592 x 1944, 3.80 MB |
+| Original, 2592 x 1944 (5.0 MP) | Firefox 159 | 4, 1271 | about 1 min 20 s | 81.2 s (1 min 21 s) | 2592 x 1944, 3.80 MB |
+| 35 mm, 6102 x 4577 (27.9 MP) | Chromium 159 | 9, 6912 | about 7 min 40 s | 453.8 s (7 min 34 s) | 6102 x 4577, 21.1 MB |
+| 35 mm, 6102 x 4577 (27.9 MP) | Firefox 159 | 9, 6912 | about 7 min 50 s | 453.6 s (7 min 34 s) | 6102 x 4577, 21.1 MB |
+| 6×7, 11864 x 8898 (105.6 MP) | Chromium 159 | 18, 26040 | about 29 min | 1727.2 s (28 min 47 s) | 11864 x 8898, 79.7 MB |
+
+* **Estimate error** (shown estimate, which is rounded to 10 s, or to the minute above 10 min, against the wall
+  time): Chromium Original +12 %, Firefox Original -1.5 %, Chromium 35 mm +1.4 %, Firefox 35 mm +3.6 %,
+  Chromium 6×7 +0.7 %. The estimate is Stage A pixels (margins included) x the
+  preview's Stage A time per pixel + tiles x steps x the preview's DiT time per tile-step; it leaves out the PNG
+  encoding (about 1 s at 28 MP, from the Node figure) and the exposure preparation. With the typical rates from the Speed section
+  instead (6.5 us per Stage A pixel, 2.3 ms per tile-step) the formula gives 80 s, 451 s and 1766 s.
+* Every PNG decodes (`parsePng` from `tests/helpers.mjs`) to the photo's exact size, 8-bit grayscale. The Chromium
+  and Firefox files of the same photo differ slightly in byte size (3,797,297 vs 3,798,131 B at Original) because
+  the zlib streams of the two browsers' `CompressionStream` differ; whether the gray values are identical was not
+  compared.
+* **Memory**: `performance.measureUserAgentSpecificMemory` is not defined on this page in either browser (it
+  needs a cross-origin-isolated page, which GitHub Pages cannot provide). For the 6×7 run only, the resident
+  memory (RSS) of the headless browser's processes was sampled with `ps` every 5 s: the largest process (the
+  page with its worker) peaked at **3.08 GB** (1.18 GB before Start, with the 6×7 photo open and previewed), all
+  browser processes together at 3.45 GB (an upper bound: RSS counts shared pages once per process). The original
+  and 35 mm runs have no memory figure. From the code (W = width on the 64-px grid): the main thread builds the
+  whole photo's Float32 exposure (4 B per pixel, 422 MB at 6×7) and transfers it (moves it, no copy) to the
+  worker, which reflect-extends it to a copy on the 64-px grid (427 MB) and then drops the unextended photo. (Up
+  to the 6×7 run the worker kept both for the whole export, about 420 MB more at 6×7; that version was not
+  measured at 6×7.) Per band the worker holds the 8-channel features of 520 rows (8 x 520 x W x 4 B), briefly
+  twice while they are assembled, and then the sampler's padded copy of them (8 x 528 x (W + 8) x 4 B) next to
+  the features: about 100 MB + 100 MB at 35 mm (W = 6144), 200 MB + 200 MB at 6×7 (W = 11904), plus the
+  sampler's smaller residual buffers. One Stage A call never exceeds a 1280 x 1280 crop (WebAssembly memory,
+  which does not shrink once grown). The main thread also keeps the photo's bitmap and the compressed PNG until
+  the download (80 MB at 6×7). 35 mm (28 MP) finished in both browsers, 6×7 (105.6 MP) in Chromium; 6×7 was not
+  tried in Firefox, and a machine with less free memory may not manage it.
+* Where the time goes at 35 mm: the margins of the 1024 px blocks and of the 520-row band features make Stage A
+  process 49.9 M crop pixels for 28.3 M extended pixels (1.8x); at the typical rates that is about 324 s of Stage A
+  and 127 s of DiT (6912 tiles x 8 steps). The 0.1 version of this document guessed about 4.5 min for a tiled
+  24 MP frame; that guess left the margins out and was too low.
 
 ## Firefox and WebKit: worker e2e suite
 
@@ -280,6 +355,9 @@ full frame would be on the order of 4.5 minutes in these browsers. The point whe
 * **Firefox 159: 10 of 10 passed** (load -> ready, byte-identical repeat, render without exposure / unknown imageId,
   WASM-vs-native parity max 2.7e-7, back-to-back cancel, explicit cancel, stock switch / render-before-load,
   load during render, failed load recovery, same-origin / no POST). Chromium: 10 of 10 (unchanged).
+* **0.2.0 (2026-12-01):** the worker suite has 14 tests (export added: a 300 x 200 export, cancel mid-export,
+  render / export / render, an export for a stock that is not loaded). All three browser suites (ui 38, worker 14,
+  privacy 7: 59 tests) pass on Chromium 159 and on Firefox 159.
 * **WebKit: could not run on the development machine.** Playwright's WebKit build is installed but will not
   launch there: `browserType.launch: Host system is missing dependencies to run browsers ... sudo apt-get
   install libicu74 libxml2`. Extracting the Ubuntu libicu74 and libxml2 2.9 packages into a private

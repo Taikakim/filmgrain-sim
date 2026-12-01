@@ -26,7 +26,7 @@ window.T = {
     this.worker.onerror = (e) => this.msgs.push({ type: "worker-error", message: String(e.message) });
   },
   stop() { this.worker?.terminate(); this.worker = null; },
-  post(m) { this.worker.postMessage(m); },
+  post(m, transfer) { this.worker.postMessage(m, transfer ?? []); },
   // Resolves with the first message matching pred, or rejects on timeout.
   wait(pred, ms = 60000) {
     return new Promise((resolve, reject) => {
@@ -45,6 +45,12 @@ window.T = {
       type: "render", imageId: "fx", exposure: (await exposure()).slice(), w: FW, h: FH,
       region: [32, 224, 0, 192], eref: 0.65, steps: 4, gain: 1.15, temp: 1, seed: 3, ...over,
     };
+  },
+  // Export of the top-left 300 x 200 of the fixture (a whole "photo" of its own).
+  async exportMsg(over) {
+    const src = await exposure(), w = 300, h = 200, e = new Float32Array(w * h);
+    for (let y = 0; y < h; y++) e.set(src.subarray(y * FW, y * FW + w), y * w);
+    return { type: "export", stockId: "A_trix400", exposure: e, w, h, eref: 0.65, steps: 2, gain: 1.15, seed: 1, ...over };
   },
   // Plain-array view of a received D (Float32 -> JSON-safe doubles, exact).
   getD(id) { return Array.from(this.msgs.find((m) => m.type === "done" && m.id === id).D); },

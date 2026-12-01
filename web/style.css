@@ -160,3 +160,40 @@ textarea { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; fon
   .btn, .region { transition: border-color 0.12s, background-color 0.12s; }
   .panel canvas { transition: opacity 0.18s; }
 }
+
+/* physical size line and film-format presets */
+#umpp-note { margin-top: 0; color: var(--muted); }
+.formats .label { font-size: 0.9rem; color: var(--muted); }
+
+/* parameter help: a small "?" after each label; hover or keyboard focus shows the text
+   (no JS). The tip overlays the controls below it, inside the rail's width, so the rail's
+   scroll box never clips it sideways. */
+.lab { position: relative; display: flex; align-items: center; gap: 0.4rem; margin-bottom: 0.2rem; }
+.ctl .lab label { margin-bottom: 0; }
+.formats { position: relative; }
+.help {
+  flex: none; width: 1.25rem; height: 1.25rem; padding: 0;
+  font: inherit; font-size: 0.72rem; font-weight: 700; line-height: 1;
+  color: var(--muted); background: var(--field);
+  border: 1px solid var(--line); border-radius: 50%; cursor: help;
+}
+.help:hover, .help:focus-visible { color: var(--ink); border-color: var(--accent); }
+.tip {
+  display: none; position: absolute; z-index: 5; top: 100%; left: 0; right: 0;
+  padding: 0.55rem 0.7rem; border-radius: 6px;
+  background: var(--ink); color: var(--bg);
+  font-size: 0.82rem; font-weight: 400; line-height: 1.4;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+}
+/* the formats row sits low on the page: its tip opens upwards, over the photo */
+.formats .tip { top: auto; bottom: 100%; right: auto; width: min(28rem, 100%); }
+.help:hover + .tip, .help:focus + .tip, .tip:hover { display: block; }
+
+/* whole-photo export: the inline confirmation, and the controls set aside while it runs */
+.export-confirm {
+  margin: 0.6rem 0 0; padding: 0.7rem 0.9rem; max-width: 46rem;
+  background: var(--surface); border: 1px solid var(--line); border-left: 3px solid var(--accent); border-radius: 6px;
+}
+.export-confirm p { margin: 0 0 0.6rem; }
+#export-cancel { margin-left: auto; }
+.rail[inert], #photo-section[inert], .tools[inert] { opacity: 0.55; }

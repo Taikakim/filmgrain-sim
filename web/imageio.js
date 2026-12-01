@@ -1,6 +1,8 @@
-// Image decoding and crop extraction for the UI (main thread). The main thread
-// NEVER builds a full-image exposure array: it keeps the decoded ImageBitmap and
-// converts only the crop that one render needs (region +/- MARGIN, clipped).
+// Image decoding and crop extraction for the UI (main thread). For previews the main
+// thread never builds a full-image exposure array: it keeps the decoded ImageBitmap
+// and converts only the crop that one render needs (region +/- MARGIN, clipped). The
+// whole-photo export is the one exception: it assembles the full exposure from
+// row strips (stripExposure) and hands it to the worker.
 import { imageToExposure } from "./exposure.js";
 import { MARGIN } from "./pipeline.js";
 
@@ -8,8 +10,14 @@ export const MIN_SIDE = 128;              // Stage A needs crops >= 97 px; keep 
 export const MAX_PIXELS = 40_000_000;     // above this the user is asked to downscale
 export const DOWNSCALE_PIXELS = 24_000_000;
 export const UM_PER_PX = 5.9;             // the model's training pixel pitch
-export const FRAME_MM = 36;
-export const FRAME_WIDTH_PX = Math.round((FRAME_MM * 1000) / UM_PER_PX); // 6102
+export const PRESET_MAX_PIXELS = 120_000_000; // rescale presets refuse anything larger
+// Film formats for the rescale presets: `mm` is the frame's long side.
+export const FORMATS = [
+  { id: "super8", label: "Super 8", mm: 5.79 },
+  { id: "16mm", label: "16 mm", mm: 10.26 },
+  { id: "35mm", label: "35 mm", mm: 36 },
+  { id: "6x7", label: "6\u00d77", mm: 70 },
+];
 
 export class DecodeError extends Error {}
 
@@ -115,13 +123,20 @@ export function downscaleSize(w, h, pixels = DOWNSCALE_PIXELS) {
   return { w: Math.max(1, Math.round(w * s)), h: Math.max(1, Math.round(h * s)) };
 }
 
-/** Size of the same photo on a 36 mm-wide frame at the model's pixel pitch. */
-export function frameSize(w, h) {
-  return { w: FRAME_WIDTH_PX, h: Math.max(1, Math.round((h * FRAME_WIDTH_PX) / w)) };
+/** Physical size in mm (unrounded) of a `w` x `h` px image at `umpp` µm per pixel. */
+export function physicalSizeMm(w, h, umpp = UM_PER_PX) {
+  return { w: (w * umpp) / 1000, h: (h * umpp) / 1000 };
 }
 
-/** Width in mm of an image of `w` px at the model's pixel pitch. */
-export const widthMm = (w) => (w * UM_PER_PX) / 1000;
+/**
+ * Pixel size of the same photo on a frame whose long side is `mm` millimetres, at the
+ * model's pixel pitch: the long side becomes round(mm * 1000 / UM_PER_PX), aspect kept.
+ */
+export function formatSize(w, h, mm) {
+  const long = Math.round((mm * 1000) / UM_PER_PX);
+  const short = (s, l) => Math.max(1, Math.round((s * long) / l));
+  return w >= h ? { w: long, h: short(h, w) } : { w: short(w, h), h: long };
+}
 
 export function resizeBitmap(bitmap, w, h) {
   return createImageBitmap(bitmap, { resizeWidth: w, resizeHeight: h, resizeQuality: "high" });
@@ -153,6 +168,17 @@ export function cropExposure(bitmap, region, stops) {
   const rect = cropRect(region, bitmap.width, bitmap.height);
   const rgba = readRGBA(bitmap, rect.xa, rect.ya, rect.w, rect.h);
   return { exposure: imageToExposure(rgba, rect.w, rect.h, stops), w: rect.w, h: rect.h, region: rect.region, rect };
+}
+
+/**
+ * Exposure of rows [y0, y0 + rows) across the whole width (stops applied): one strip of
+ * a whole-photo export, which reads the photo strip by strip, never through one canvas
+ * the size of the photo.
+ * @returns {Float32Array} rows * bitmap.width, row-major
+ */
+export function stripExposure(bitmap, y0, rows, stops) {
+  const w = bitmap.width;
+  return imageToExposure(readRGBA(bitmap, 0, y0, w, rows), w, rows, stops);
 }
 
 /** Linear luminance (0..1) -> sRGB-encoded 0..255. */

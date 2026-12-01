@@ -14,7 +14,11 @@ const MIN_SIDE = 97;             // Stage A reflect padding radius 96
  *   noise: (n: number) => Float32Array, signal?: AbortSignal,
  *   onProgress?: (done: number, total: number) => void, batch?: number}} o
  *   exposure: whole image, row-major, already scaled by stops.
- * @returns {Promise<{D: Float32Array, h: number, w: number}>}
+ * @returns {Promise<{D: Float32Array, h: number, w: number, timing: {msStageA: number,
+ *   msDit: number, pxStageA: number, tileSteps: number}}>}
+ *   timing: wall ms of the Stage A call and of the sampler, Stage A crop pixels
+ *   (region + margin) and tiles x steps; the page turns them into per-unit rates
+ *   for the export estimate.
  */
 export async function renderRegion(o) {
   o.signal?.throwIfAborted();
@@ -36,16 +40,22 @@ export async function renderRegion(o) {
     crop.set(exposure.subarray((ya + y) * w + xa, (ya + y) * w + xb), y * wc);
   }
 
+  const tA = performance.now();
   const { ctx, mu } = await runners.stageA(crop, hc, wc, Math.log10(eref), cond);
+  const msStageA = performance.now() - tA;
   o.signal?.throwIfAborted(); // cancelled during Stage A: don't start the sampler
   const feat = new Float32Array(8 * hc * wc);
   feat.set(ctx, 0);
   feat.set(mu, 7 * hc * wc);
 
+  const tD = performance.now();
   const D = await ringGenerate({
     feat, H: hc, W: wc, region: [y0 - ya, y1 - ya, x0 - xa, x1 - xa], cond,
     steps, gain, temp: o.temp ?? 1.0, resSd: stock.res_sd, noise: o.noise,
     runDit: runners.dit, batch: o.batch, onProgress: o.onProgress, signal: o.signal,
   });
-  return { D, h: Math.floor((y1 - y0) / 64) * 64, w: Math.floor((x1 - x0) / 64) * 64 };
+  const msDit = performance.now() - tD;
+  const oh = Math.floor((y1 - y0) / 64) * 64, ow = Math.floor((x1 - x0) / 64) * 64;
+  const timing = { msStageA, msDit, pxStageA: hc * wc, tileSteps: (oh / 64) * (ow / 64) * steps };
+  return { D, h: oh, w: ow, timing };
 }

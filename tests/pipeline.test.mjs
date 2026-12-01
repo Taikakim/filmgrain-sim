@@ -101,3 +101,18 @@ test("abort during Stage A: AbortError and the DiT is never called", async () =>
   );
   assert.equal(ditCalls, 0);
 });
+
+// --- timing (export estimate rates) ------------------------------------------
+
+test("renderRegion reports timing: Stage A crop pixels, tile-steps, ms", async () => {
+  const runners = stubs();
+  const r = await renderRegion({
+    exposure: E, w: W, h: H, region: [192, 320, 192, 320], stock, features, eref: 0.65, steps: 3,
+    gain: 0, runners, noise: (n) => new Float32Array(n),
+  });
+  assert.deepEqual(Object.keys(r.timing).sort(), ["msDit", "msStageA", "pxStageA", "tileSteps"]);
+  assert.equal(r.timing.pxStageA, 384 * 384); // crop [64,448) x [64,448)
+  assert.equal(r.timing.tileSteps, 2 * 2 * 3);
+  assert.ok(r.timing.msStageA >= 0 && Number.isFinite(r.timing.msStageA));
+  assert.ok(r.timing.msDit >= 0 && Number.isFinite(r.timing.msDit));
+});

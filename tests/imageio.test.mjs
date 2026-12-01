@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { cropRect, downscaleSize, frameSize, widthMm, srgbEncode, FRAME_WIDTH_PX, MAX_PIXELS } from "../web/imageio.js";
+import { cropRect, downscaleSize, physicalSizeMm, formatSize, FORMATS, PRESET_MAX_PIXELS, srgbEncode, MAX_PIXELS } from "../web/imageio.js";
 import { srgbToLinear } from "../web/exposure.js";
 
 test("cropRect: region +/- MARGIN clipped, region shifted into crop coordinates", () => {
@@ -28,11 +28,18 @@ test("downscaleSize lands near 24 MP with the aspect ratio kept", () => {
   assert.ok(w * h <= MAX_PIXELS);
 });
 
-test("frame size and mm readout", () => {
-  assert.equal(FRAME_WIDTH_PX, 6102);
-  assert.deepEqual(frameSize(2592, 1944), { w: 6102, h: 4577 });
-  assert.equal(widthMm(2592).toFixed(1), "15.3");
-  assert.equal(widthMm(FRAME_WIDTH_PX).toFixed(1), "36.0");
+test("physical size at 5.9 um/px", () => {
+  const s = physicalSizeMm(2592, 1944);
+  assert.equal(s.w.toFixed(1), "15.3"); assert.equal(s.h.toFixed(1), "11.5");
+  assert.equal(physicalSizeMm(2592, 1944, 11.8).w.toFixed(1), "30.6");
+});
+test("formatSize sets the long side", () => {
+  assert.deepEqual(formatSize(2592, 1944, 36), { w: 6102, h: 4577 });
+  assert.deepEqual(formatSize(1944, 2592, 36), { w: 4577, h: 6102 });   // portrait
+  assert.deepEqual(formatSize(2592, 1944, 5.79), { w: 981, h: 736 });
+  assert.equal(formatSize(4000, 3000, 70).w, 11864);
+  assert.deepEqual(FORMATS.map((f) => f.mm), [5.79, 10.26, 36, 70]);
+  assert.equal(PRESET_MAX_PIXELS, 120_000_000);
 });
 
 test("srgbEncode inverts srgbToLinear on all 8-bit codes", () => {

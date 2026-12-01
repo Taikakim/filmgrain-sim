@@ -1,0 +1,393 @@
+{
+  "description": "Whole-photo export of web/samples/horses.jpg through the real UI (measure_export.mjs): wallMs = Start click to download (or to the failure); estimateShown = the confirmation's estimate after one preview; memory = performance.measureUserAgentSpecificMemory where available without cross-origin isolation; rssPeak (where recorded) = peak resident memory of the browser's process tree (sum, and the largest single process), sampled every 5 s with ps during the export.",
+  "runs": [
+    {
+      "browser": "chromium",
+      "browserVersion": "159.0.8154.6",
+      "format": "original",
+      "steps": 8,
+      "cpu": "AMD Ryzen 9 9900X 12-Core Processor",
+      "loadavgBefore": [
+        1.5,
+        1.92,
+        1.79
+      ],
+      "date": "2026-12-01",
+      "image": {
+        "w": 2592,
+        "h": 1944,
+        "mp": 5.04
+      },
+      "previewSettings": {
+        "app": "grain-preview",
+        "version": "0.1.0",
+        "stock": "A_trix400",
+        "eref": 0.65,
+        "stops": 0,
+        "steps": 8,
+        "gain": 1.15,
+        "seed": 1,
+        "region": [
+          832,
+          1088,
+          1152,
+          1408
+        ],
+        "image": [
+          2592,
+          1944
+        ]
+      },
+      "confirmText": "Process the whole photo (2592 \u00d7 1944 px, 5.0 MP) with 400 ISO traditional, quality 8, seed 1? Estimated time: about 1 min 30 s on this device (based on your last preview). Same settings, new grain pattern. You can cancel.",
+      "estimateShown": "1 min 30 s",
+      "estimateBasis": "measured",
+      "plan": {
+        "W64": 2624,
+        "H64": 1984,
+        "bands": 4,
+        "stageAPixels": 8705536,
+        "tiles": 1271
+      },
+      "estimateTypicalRatesMs": 79972,
+      "memory": {
+        "available": false,
+        "reason": "performance.measureUserAgentSpecificMemory is not defined",
+        "crossOriginIsolated": false
+      },
+      "wallMs": 80381,
+      "statusAfter": "Exported 2592 \u00d7 1944 px in 1 min 20 s.",
+      "loadavgAfter": [
+        2.38,
+        2.08,
+        1.86
+      ],
+      "filename": "grain-A_trix400-seed1-2592x1944.png",
+      "pngBytes": 3797297,
+      "png": {
+        "width": 2592,
+        "height": 1944,
+        "colorType": 0,
+        "bitDepth": 8,
+        "grayRange": [
+          0,
+          254
+        ]
+      },
+      "pageErrors": [],
+      "ok": true
+    },
+    {
+      "browser": "firefox",
+      "browserVersion": "159.0",
+      "format": "original",
+      "steps": 8,
+      "cpu": "AMD Ryzen 9 9900X 12-Core Processor",
+      "loadavgBefore": [
+        2.42,
+        2.55,
+        2.22
+      ],
+      "date": "2026-12-01",
+      "image": {
+        "w": 2592,
+        "h": 1944,
+        "mp": 5.04
+      },
+      "previewSettings": {
+        "app": "grain-preview",
+        "version": "0.2.0",
+        "stock": "A_trix400",
+        "eref": 0.65,
+        "stops": 0,
+        "steps": 8,
+        "gain": 1.15,
+        "seed": 1,
+        "region": [
+          832,
+          1088,
+          1152,
+          1408
+        ],
+        "image": [
+          2592,
+          1944
+        ]
+      },
+      "confirmText": "Process the whole photo (2592 \u00d7 1944 px, 5.0 MP) with 400 ISO traditional, quality 8, seed 1? Estimated time: about 1 min 20 s on this device (based on your last preview). Same settings, new grain pattern. You can cancel.",
+      "estimateShown": "1 min 20 s",
+      "estimateBasis": "measured",
+      "plan": {
+        "W64": 2624,
+        "H64": 1984,
+        "bands": 4,
+        "stageAPixels": 8705536,
+        "tiles": 1271
+      },
+      "estimateTypicalRatesMs": 79972,
+      "memory": {
+        "available": false,
+        "reason": "performance.measureUserAgentSpecificMemory is not defined",
+        "crossOriginIsolated": false
+      },
+      "wallMs": 81203,
+      "statusAfter": "Exported 2592 \u00d7 1944 px in 1 min 20 s.",
+      "loadavgAfter": [
+        3.43,
+        3,
+        2.42
+      ],
+      "filename": "grain-A_trix400-seed1-2592x1944.png",
+      "pngBytes": 3798131,
+      "png": {
+        "width": 2592,
+        "height": 1944,
+        "colorType": 0,
+        "bitDepth": 8,
+        "grayRange": [
+          0,
+          254
+        ]
+      },
+      "pageErrors": [],
+      "ok": true
+    },
+    {
+      "browser": "chromium",
+      "browserVersion": "159.0.8154.6",
+      "format": "35mm",
+      "steps": 8,
+      "cpu": "AMD Ryzen 9 9900X 12-Core Processor",
+      "loadavgBefore": [
+        2.27,
+        2.06,
+        1.86
+      ],
+      "date": "2026-12-01",
+      "rescaleMs": 236,
+      "image": {
+        "w": 6102,
+        "h": 4577,
+        "mp": 27.93
+      },
+      "previewSettings": {
+        "app": "grain-preview",
+        "version": "0.1.0",
+        "stock": "A_trix400",
+        "eref": 0.65,
+        "stops": 0,
+        "steps": 8,
+        "gain": 1.15,
+        "seed": 1,
+        "region": [
+          2112,
+          2368,
+          2880,
+          3136
+        ],
+        "image": [
+          6102,
+          4577
+        ]
+      },
+      "confirmText": "Process the whole photo (6102 \u00d7 4577 px, 27.9 MP) with 400 ISO traditional, quality 8, seed 1? Estimated time: about 7 min 40 s on this device (based on your last preview). Same settings, new grain pattern. You can cancel.",
+      "estimateShown": "7 min 40 s",
+      "estimateBasis": "measured",
+      "plan": {
+        "W64": 6144,
+        "H64": 4608,
+        "bands": 9,
+        "stageAPixels": 49889280,
+        "tiles": 6912
+      },
+      "estimateTypicalRatesMs": 451461,
+      "memory": {
+        "available": false,
+        "reason": "performance.measureUserAgentSpecificMemory is not defined",
+        "crossOriginIsolated": false
+      },
+      "wallMs": 453849,
+      "statusAfter": "Exported 6102 \u00d7 4577 px in 7 min 30 s.",
+      "loadavgAfter": [
+        2.54,
+        2.58,
+        2.23
+      ],
+      "filename": "grain-A_trix400-seed1-6102x4577.png",
+      "pngBytes": 21087071,
+      "png": {
+        "width": 6102,
+        "height": 4577,
+        "colorType": 0,
+        "bitDepth": 8,
+        "grayRange": [
+          0,
+          255
+        ]
+      },
+      "pageErrors": [],
+      "ok": true
+    },
+    {
+      "browser": "firefox",
+      "browserVersion": "159.0",
+      "format": "35mm",
+      "steps": 8,
+      "cpu": "AMD Ryzen 9 9900X 12-Core Processor",
+      "loadavgBefore": [
+        4.6,
+        3.25,
+        2.5
+      ],
+      "date": "2026-12-01",
+      "rescaleMs": 90,
+      "image": {
+        "w": 6102,
+        "h": 4577,
+        "mp": 27.93
+      },
+      "previewSettings": {
+        "app": "grain-preview",
+        "version": "0.2.0",
+        "stock": "A_trix400",
+        "eref": 0.65,
+        "stops": 0,
+        "steps": 8,
+        "gain": 1.15,
+        "seed": 1,
+        "region": [
+          2112,
+          2368,
+          2880,
+          3136
+        ],
+        "image": [
+          6102,
+          4577
+        ]
+      },
+      "confirmText": "Process the whole photo (6102 \u00d7 4577 px, 27.9 MP) with 400 ISO traditional, quality 8, seed 1? Estimated time: about 7 min 50 s on this device (based on your last preview). Same settings, new grain pattern. You can cancel.",
+      "estimateShown": "7 min 50 s",
+      "estimateBasis": "measured",
+      "plan": {
+        "W64": 6144,
+        "H64": 4608,
+        "bands": 9,
+        "stageAPixels": 49889280,
+        "tiles": 6912
+      },
+      "estimateTypicalRatesMs": 451461,
+      "memory": {
+        "available": false,
+        "reason": "performance.measureUserAgentSpecificMemory is not defined",
+        "crossOriginIsolated": false
+      },
+      "wallMs": 453564,
+      "statusAfter": "Exported 6102 \u00d7 4577 px in 7 min 30 s.",
+      "loadavgAfter": [
+        3,
+        2.92,
+        2.61
+      ],
+      "filename": "grain-A_trix400-seed1-6102x4577.png",
+      "pngBytes": 21106454,
+      "png": {
+        "width": 6102,
+        "height": 4577,
+        "colorType": 0,
+        "bitDepth": 8,
+        "grayRange": [
+          0,
+          255
+        ]
+      },
+      "pageErrors": [],
+      "ok": true
+    },
+    {
+      "browser": "chromium",
+      "browserVersion": "159.0.8154.6",
+      "format": "6x7",
+      "steps": 8,
+      "cpu": "AMD Ryzen 9 9900X 12-Core Processor",
+      "loadavgBefore": [
+        1,
+        0.75,
+        1.53
+      ],
+      "date": "2026-12-01",
+      "rescaleMs": 726,
+      "image": {
+        "w": 11864,
+        "h": 8898,
+        "mp": 105.57
+      },
+      "previewSettings": {
+        "app": "grain-preview",
+        "version": "0.2.0",
+        "stock": "A_trix400",
+        "eref": 0.65,
+        "stops": 0,
+        "steps": 8,
+        "gain": 1.15,
+        "seed": 1,
+        "region": [
+          4288,
+          4544,
+          5760,
+          6016
+        ],
+        "image": [
+          11864,
+          8898
+        ]
+      },
+      "confirmText": "Process the whole photo (11864 \u00d7 8898 px, 105.6 MP) with 400 ISO traditional, quality 8, seed 1? Estimated time: about 29 min on this device (based on your last preview). Same settings, new grain pattern. You can cancel. This needs a lot of memory; close other tabs. Desktop browsers only.",
+      "estimateShown": "29 min",
+      "estimateBasis": "measured",
+      "plan": {
+        "W64": 11904,
+        "H64": 8960,
+        "bands": 18,
+        "stageAPixels": 197954560,
+        "tiles": 26040
+      },
+      "estimateTypicalRatesMs": 1765841,
+      "memory": {
+        "available": false,
+        "reason": "performance.measureUserAgentSpecificMemory is not defined",
+        "crossOriginIsolated": false
+      },
+      "rssBeforeExport": {
+        "totalKB": 1558044,
+        "maxProcessKB": 1176944
+      },
+      "wallMs": 1727223,
+      "rssPeak": {
+        "totalKB": 3450584,
+        "maxProcessKB": 3078788,
+        "samples": 345
+      },
+      "statusAfter": "Exported 11864 \u00d7 8898 px in 29 min.",
+      "loadavgAfter": [
+        1.07,
+        1.06,
+        1.1
+      ],
+      "filename": "grain-A_trix400-seed1-11864x8898.png",
+      "pngBytes": 79720366,
+      "png": {
+        "width": 11864,
+        "height": 8898,
+        "colorType": 0,
+        "bitDepth": 8,
+        "grayRange": [
+          0,
+          255
+        ]
+      },
+      "pageErrors": [],
+      "ok": true
+    }
+  ],
+  "notes": "Measured 2026-12-01 with the 0.2 export code. The Chromium original/35 mm runs were made before the version string was changed from 0.1.0 to 0.2.0 (only that constant in web/app.js differed), so their previewSettings.version reads 0.1.0. Memory: performance.measureUserAgentSpecificMemory is not defined on this page in either browser (not cross-origin isolated), so no in-page memory figure was recorded. The original and 35 mm runs: one run per case, under nice -n 10. The 6x7 run (Chromium only, one run, under nice -n 19) was made after the worker stopped holding the unextended photo next to its reflect-extended copy, and is the only run with rssPeak (resident memory of the headless browser's processes from ps, sampled every 5 s; Linux RSS, which counts the shared pages of each process, so the sum is an upper bound). The machine was shared (see loadavgBefore/After)."
+}

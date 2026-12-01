@@ -69,6 +69,14 @@ const abortError = () => new DOMException("Aborted", "AbortError");
  *   total = chunks * steps.
  * - signal: AbortSignal, checked before every runDit call; rejects with
  *   DOMException "AbortError".
+ * - knownTop: optional Float32Array(K*nx*64), row-major (K, nx*64): residual
+ *   (normalised-D units, before gain/resSd) of the K image rows directly above
+ *   the region, columns [x0, x0+nx*64). Pinned as known ring pixels, exactly
+ *   as if those rows had been generated in the same call (band-wise export).
+ *   Requires y0 >= K so the window features above the region are real rows,
+ *   not the top replicate padding. Columns left of x0 stay unknown.
+ * - tailOut: optional Float32Array(K*nx*64), filled with the region's last K
+ *   residual rows, same layout as knownTop (feed it to the next band).
  *
  * @param {{feat: Float32Array, H: number, W: number,
  *   region: [number, number, number, number], cond: Float32Array,
@@ -77,13 +85,13 @@ const abortError = () => new DOMException("Aborted", "AbortError");
  *   runDit: (xt: Float32Array, ctxm: Float32Array, t: Float32Array,
  *            c: Float32Array, B: number) => Promise<Float32Array>,
  *   batch?: number, onProgress?: (done: number, total: number) => void,
- *   signal?: AbortSignal}} o
+ *   signal?: AbortSignal, knownTop?: Float32Array, tailOut?: Float32Array}} o
  * @returns {Promise<Float32Array>} D, row-major (ny*64, nx*64):
  *   (mu + gain*r*resSd)*0.5 + 1.0
  */
 export async function ringGenerate(o) {
   const { feat, H, W, region, cond, steps, gain, temp, resSd, noise, runDit,
-    onProgress, signal } = o;
+    onProgress, signal, knownTop, tailOut } = o;
   const batch = o.batch ?? 64;
   const [y0, y1, x0, x1] = region;
 
@@ -95,6 +103,12 @@ export async function ringGenerate(o) {
   }
   const ny = Math.floor((y1 - y0) / T), nx = Math.floor((x1 - x0) / T);
   if (ny < 1 || nx < 1) throw new Error("region contains no complete tile");
+  const ringLen = K * nx * T;
+  if (knownTop) {
+    if (knownTop.length !== ringLen) throw new Error(`knownTop length ${knownTop.length} != K*nx*64 = ${ringLen}`);
+    if (y0 < K) throw new Error("knownTop needs K real rows above the region");
+  }
+  if (tailOut && tailOut.length !== ringLen) throw new Error(`tailOut length ${tailOut.length} != K*nx*64 = ${ringLen}`);
 
   // Replicate-pad K at top and left: (8, H+K, W+K).
   const PH = H + K, PW = W + K;
@@ -113,6 +127,14 @@ export async function ringGenerate(o) {
   const RH = ny * T + K, RW = nx * T + K;
   const res = new Float32Array(RH * RW);
   const known = new Uint8Array(RH * RW);
+  if (knownTop) {
+    // res rows 0..K-1, columns K.. (region columns); columns 0..K-1 stay unknown.
+    for (let y = 0; y < K; y++) {
+      const dst = y * RW + K;
+      res.set(knownTop.subarray(y * nx * T, (y + 1) * nx * T), dst);
+      known.fill(1, dst, dst + nx * T);
+    }
+  }
 
   // Anti-diagonal batches.
   const chunks = [];
@@ -208,6 +230,13 @@ export async function ringGenerate(o) {
         res.set(x.subarray(src, src + T), dst);
         known.fill(1, dst, dst + T);
       }
+    }
+  }
+
+  if (tailOut) {
+    for (let y = 0; y < K; y++) {
+      const src = (RH - K + y) * RW + K;
+      tailOut.set(res.subarray(src, src + nx * T), y * nx * T);
     }
   }
 
